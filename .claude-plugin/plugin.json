@@ -1,7 +1,7 @@
 {
   "name": "claude-db-patterns",
-  "version": "1.0.0",
-  "description": "Production-ready database skill patterns for Claude Code — MySQL/MariaDB, Redis, MongoDB, SQLite, and more.",
+  "version": "1.1.0",
+  "description": "Production-ready database skill patterns for Claude Code — MySQL/MariaDB, PostgreSQL, Redis, MongoDB, SQLite, and more.",
   "author": {
     "name": "Anban Malarvendan",
     "url": "https://github.com/anbanmv"

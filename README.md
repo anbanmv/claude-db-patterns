@@ -1,5 +1,9 @@
 # claude-db-patterns
 
+[![Skills](https://img.shields.io/badge/skills-5-blue)](skills/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/anbanmv/claude-db-patterns?style=flat)](https://github.com/anbanmv/claude-db-patterns/stargazers)
+
 **A database knowledge plugin for Claude Code.**
 
 ## What is this?
@@ -12,13 +16,13 @@ Think of it as having a database expert looking over your shoulder while you cod
 
 ## What databases does it cover?
 
-| Database | What it's used for |
-|---|---|
-| **MySQL / MariaDB** | The most widely used relational database for web applications |
-| **PostgreSQL** | A powerful open-source relational database popular in modern apps |
-| **MongoDB** | A flexible document database good for varied or nested data |
-| **Redis** | A lightning-fast in-memory database used for caching and sessions |
-| **SQLite** | A lightweight embedded database used in mobile and desktop apps |
+| Database | What it's used for | Skill |
+|---|---|---|
+| **MySQL / MariaDB** | The most widely used relational database for web applications | [mysql-patterns](skills/mysql-patterns/SKILL.md) |
+| **PostgreSQL** | A powerful open-source relational database popular in modern apps | [postgres-patterns](skills/postgres-patterns/SKILL.md) |
+| **MongoDB** | A flexible document database good for varied or nested data | [mongodb-patterns](skills/mongodb-patterns/SKILL.md) |
+| **Redis** | A lightning-fast in-memory database used for caching and sessions | [redis-patterns](skills/redis-patterns/SKILL.md) |
+| **SQLite** | A lightweight embedded database used in mobile and desktop apps | [sqlite-patterns](skills/sqlite-patterns/SKILL.md) |
 
 ## How does it work?
 

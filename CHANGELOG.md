@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+---
+
+## [1.1.0] — 2026-05-11
+
+### Added
+
+- **postgres-patterns** skill — PostgreSQL query optimization, schema design, indexing, row-level security, and connection pooling.
+- **mongodb-patterns** skill — Schema design, CRUD, aggregation pipeline, transactions, connection pooling, diagnostics, and security hardening.
+- **sqlite-patterns** skill — Schema design, WAL mode, PRAGMA configuration, FTS5, Android/Room integration, migrations, and diagnostics.
+
+---
+
+## [1.0.0] — 2026-05-11
+
+### Added
+
+- Initial release of the **claude-db-patterns** plugin.
+- **mysql-patterns** skill — MySQL/MariaDB query optimization, schema design, indexing, transactions, replication, and connection management. Includes pool_recycle guidance, MySQL 8.0 row alias syntax, MariaDB compatibility notes, and DROP USER safety.
+- **redis-patterns** skill — Redis data structures, caching strategies, distributed locks, rate limiting, pub/sub, and Streams.
+- Plugin manifest (`.claude-plugin/plugin.json`) with MIT license.
+- `README.md` with plain-English description for non-technical readers.
+
+[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/anbanmv/claude-db-patterns/releases/tag/v1.0.0
