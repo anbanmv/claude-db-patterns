@@ -4,9 +4,9 @@
 
 ## What is this?
 
-When you write code that talks to a database, there are hundreds of small decisions to make — how to structure your data, which index to use, how to avoid common mistakes, how to keep things fast as your app grows. Getting these decisions wrong can lead to slow applications, data loss, or security problems.
+When you write code that talks to a database, there are hundreds of small decisions to make like how to structure your data, which index to use, how to avoid common mistakes, how to keep things fast as your app grows. Getting these decisions wrong can lead to slow applications, data loss, or security problems.
 
-This plugin teaches Claude Code those best practices so you don't have to look them up yourself. Once installed, Claude will automatically give you better, safer database advice whenever you are working on database-related code — without you needing to ask.
+This plugin teaches Claude Code those best practices so you don't have to look them up yourself. Once installed, Claude will automatically give you better, safer database advice whenever you are working on database related code without you needing to ask.
 
 Think of it as having a database expert looking over your shoulder while you code.
 
@@ -22,7 +22,7 @@ Think of it as having a database expert looking over your shoulder while you cod
 
 ## How does it work?
 
-You install the plugin once. After that, Claude Code reads the relevant best-practice guides automatically based on what you are working on. You just code normally — Claude handles the rest.
+You install the plugin once. After that, Claude Code reads the relevant best-practice guides automatically based on what you are working on. You just code normally and Claude handles the rest.
 
 For example:
 - Writing a MySQL query → Claude suggests the right index type and warns you about common pitfalls
