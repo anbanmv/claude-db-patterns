@@ -1,54 +1,61 @@
 # claude-db-patterns
 
-A [Claude Code](https://claude.ai/code) plugin providing production-ready database skill patterns.
+**A database knowledge plugin for Claude Code.**
 
-## Skills
+## What is this?
 
-| Skill | Description |
-|-------|-------------|
-| `mysql-patterns` | MySQL/MariaDB query optimization, schema design, indexing, transactions, replication, and connection management |
-| `redis-patterns` | Redis data structure patterns, caching strategies, distributed locks, rate limiting, pub/sub, and connection management |
+When you write code that talks to a database, there are hundreds of small decisions to make — how to structure your data, which index to use, how to avoid common mistakes, how to keep things fast as your app grows. Getting these decisions wrong can lead to slow applications, data loss, or security problems.
 
-**Coming soon:**
-- `mongodb-patterns` — Document database patterns, aggregation pipelines, indexing, and schema design
-- `sqlite-patterns` — Embedded database patterns for mobile and desktop applications
-- `postgresql-patterns` — Advanced PostgreSQL patterns beyond the basics
+This plugin teaches Claude Code those best practices so you don't have to look them up yourself. Once installed, Claude will automatically give you better, safer database advice whenever you are working on database-related code — without you needing to ask.
+
+Think of it as having a database expert looking over your shoulder while you code.
+
+## What databases does it cover?
+
+| Database | What it's used for |
+|---|---|
+| **MySQL / MariaDB** | The most widely used relational database for web applications |
+| **PostgreSQL** | A powerful open-source relational database popular in modern apps |
+| **MongoDB** | A flexible document database good for varied or nested data |
+| **Redis** | A lightning-fast in-memory database used for caching and sessions |
+| **SQLite** | A lightweight embedded database used in mobile and desktop apps |
+
+## How does it work?
+
+You install the plugin once. After that, Claude Code reads the relevant best-practice guides automatically based on what you are working on. You just code normally — Claude handles the rest.
+
+For example:
+- Writing a MySQL query → Claude suggests the right index type and warns you about common pitfalls
+- Adding Redis caching → Claude recommends the right data structure and expiry strategy
+- Building an Android app with SQLite → Claude reminds you to enable WAL mode and enforce foreign keys
+
+You can also ask questions directly:
+
+> *"How do I paginate a large table without slowing down my app?"*
+> *"What's the safest way to store money amounts in a database?"*
+> *"How do I set up connection pooling for PostgreSQL?"*
 
 ## Installation
+
+Requires [Claude Code](https://claude.ai/code). Run this once in your terminal:
 
 ```bash
 claude plugin install anbanmv/claude-db-patterns
 ```
 
-Or clone and install locally:
+That's it. The plugin is active in all your Claude Code sessions from that point on.
 
-```bash
-git clone https://github.com/anbanmv/claude-db-patterns
-claude plugin install ./claude-db-patterns
-```
+## Who is this for?
 
-## Usage
-
-Once installed, Claude Code will auto-activate the relevant skill based on context. For example:
-
-- Working on MySQL queries → `mysql-patterns` activates automatically
-- Adding Redis caching → `redis-patterns` activates automatically
-
-You can also invoke them explicitly:
-
-```
-How do I paginate a large MySQL table efficiently?
-Show me Redis rate limiting patterns.
-```
+- **Developers new to databases** — get expert guidance without years of experience
+- **Experienced developers** — a quick reference so you don't have to memorise every edge case
+- **Mobile developers** — SQLite and embedded database patterns ready to use
+- **Backend developers** — production-grade patterns for MySQL, PostgreSQL, MongoDB, and Redis
 
 ## Compatibility
 
-Works standalone or alongside [everything-claude-code (ECC)](https://github.com/affaan-m/everything-claude-code).
-
-## Contributing
-
-Issues and PRs welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Works on its own or alongside other Claude Code plugins such as [everything-claude-code](https://github.com/affaan-m/everything-claude-code).
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+MIT — free to use, modify, and share. See [LICENSE](LICENSE).
