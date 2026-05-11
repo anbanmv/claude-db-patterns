@@ -212,13 +212,13 @@ engine = create_engine(
     pool_size=10,          # Persistent connections
     max_overflow=5,        # Burst connections above pool_size
     pool_timeout=30,       # Seconds to wait for a connection
-    pool_recycle=1800,     # Recycle connections every 30 min (avoids 8-hour timeout)
+    pool_recycle=240,      # Must be below server wait_timeout (e.g. 240 if wait_timeout=300)
     pool_pre_ping=True,    # Validate connection before use
     connect_args={"connect_timeout": 5},
 )
 ```
 
-> Set `pool_recycle` below MySQL's `wait_timeout` (default 28800 s / 8 h) to prevent `Lost connection to MySQL server` errors.
+> Set `pool_recycle` strictly below the server's `wait_timeout` value. If `wait_timeout=300` (5 min), use `pool_recycle=240` or less — otherwise the pool reuses connections the server has already dropped, causing `Lost connection to MySQL server` errors.
 
 ### Connection Pooling (Node.js — mysql2)
 
