@@ -11,6 +11,14 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.3.0] — 2026-05-12
+
+### Added
+
+- **dynamodb-patterns** skill — AWS DynamoDB table design, partition key and sort key selection, single-table design, GSI/LSI, condition expressions, optimistic locking, transactions, DynamoDB Streams, pagination, cost optimisation, and connection management for Lambda and serverless workloads.
+
+---
+
 ## [1.2.0] — 2026-05-12
 
 ### Added
@@ -41,7 +49,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Plugin manifest (`.claude-plugin/plugin.json`) with MIT license.
 - `README.md` with plain-English description for non-technical readers.
 
-[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/anbanmv/claude-db-patterns/releases/tag/v1.0.0
