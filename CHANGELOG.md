@@ -11,6 +11,16 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.2.0] — 2026-05-12
+
+### Added
+
+- **database-migrations** skill — Flyway, Liquibase, Alembic, golang-migrate, and Room migrations. Zero-downtime patterns: Expand-Contract, batched back-fills, CONCURRENTLY indexes, rollback strategies, and CI/CD integration.
+- **clickhouse-patterns** skill — MergeTree engine family (Replacing, Summing, Aggregating, Collapsing, Replicated), ORDER BY/PARTITION BY design, LowCardinality types, materialized views, analytical queries (time-series fill, window functions, funnel analysis, Top-N, approximate aggregations), connection management, and diagnostics.
+- **cassandra-patterns** skill — Query-driven data modelling, partition key and clustering column design, CQL patterns (upsert, range queries, LWT, logged batches, TTL, collections), time-series day-bucket pattern with TimeWindowCompactionStrategy, consistency levels, connection management, and diagnostics.
+
+---
+
 ## [1.1.0] — 2026-05-11
 
 ### Added
@@ -31,6 +41,7 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Plugin manifest (`.claude-plugin/plugin.json`) with MIT license.
 - `README.md` with plain-English description for non-technical readers.
 
-[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/anbanmv/claude-db-patterns/releases/tag/v1.0.0

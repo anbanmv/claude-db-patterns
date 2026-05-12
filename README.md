@@ -1,6 +1,6 @@
 # claude-db-patterns
 
-[![Skills](https://img.shields.io/badge/skills-5-blue)](skills/)
+[![Skills](https://img.shields.io/badge/skills-8-blue)](skills/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/anbanmv/claude-db-patterns?style=flat)](https://github.com/anbanmv/claude-db-patterns/stargazers)
 
@@ -23,6 +23,9 @@ Think of it as having a database expert looking over your shoulder while you cod
 | **MongoDB** | A flexible document database good for varied or nested data | [mongodb-patterns](skills/mongodb-patterns/SKILL.md) |
 | **Redis** | A lightning-fast in-memory database used for caching and sessions | [redis-patterns](skills/redis-patterns/SKILL.md) |
 | **SQLite** | A lightweight embedded database used in mobile and desktop apps | [sqlite-patterns](skills/sqlite-patterns/SKILL.md) |
+| **ClickHouse** | A columnar OLAP database built for high-speed analytics and time-series data | [clickhouse-patterns](skills/clickhouse-patterns/SKILL.md) |
+| **Cassandra** | A distributed wide-column database designed for high availability at scale | [cassandra-patterns](skills/cassandra-patterns/SKILL.md) |
+| **Database Migrations** | Tool-agnostic migration patterns covering Flyway, Liquibase, Alembic, and more | [database-migrations](skills/database-migrations/SKILL.md) |
 
 ## How does it work?
 
