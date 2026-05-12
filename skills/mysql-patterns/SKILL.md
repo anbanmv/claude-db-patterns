@@ -2,6 +2,7 @@
 name: mysql-patterns
 description: MySQL/MariaDB query optimization, schema design, indexing, transactions, replication, and connection management for production applications.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # MySQL/MariaDB Patterns

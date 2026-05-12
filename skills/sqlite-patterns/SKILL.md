@@ -2,6 +2,7 @@
 name: sqlite-patterns
 description: SQLite schema design, query optimization, indexing, transactions, WAL mode, and embedded database patterns for mobile, desktop, and server-side applications.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # SQLite Patterns

@@ -2,6 +2,7 @@
 name: mongodb-patterns
 description: MongoDB schema design, indexing, aggregation pipelines, transactions, connection management, and performance patterns for production applications.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # MongoDB Patterns

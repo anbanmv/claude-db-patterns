@@ -2,6 +2,7 @@
 name: cassandra-patterns
 description: Apache Cassandra data modelling, partition key design, clustering columns, CQL patterns, consistency levels, connection management, and performance tuning for distributed workloads.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # Cassandra Patterns

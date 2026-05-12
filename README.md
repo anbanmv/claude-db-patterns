@@ -2,7 +2,7 @@
 
 [![Skills](https://img.shields.io/badge/skills-9-blue)](skills/)
 [![Commands](https://img.shields.io/badge/commands-3-orange)](commands/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/anbanmv/claude-db-patterns?style=flat)](https://github.com/anbanmv/claude-db-patterns/stargazers)
 
 **A database knowledge and tooling plugin for Claude Code.**
@@ -77,4 +77,4 @@ Works on its own or alongside other Claude Code plugins.
 
 ## License
 
-MIT — free to use, modify, and share. See [LICENSE](LICENSE).
+Apache 2.0 — free to use, modify, and share with attribution. See [LICENSE](LICENSE).

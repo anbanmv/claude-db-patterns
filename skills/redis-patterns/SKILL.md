@@ -2,6 +2,7 @@
 name: redis-patterns
 description: Redis data structure patterns, caching strategies, distributed locks, rate limiting, pub/sub, and connection management for production applications.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # Redis Patterns

@@ -2,6 +2,7 @@
 name: database-migrations
 description: Schema versioning, migration tools (Flyway, Liquibase, Alembic, golang-migrate), zero-downtime patterns, and rollback strategies for production databases.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # Database Migrations

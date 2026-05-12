@@ -2,6 +2,7 @@
 name: dynamodb-patterns
 description: Amazon DynamoDB table design, partition key and sort key selection, single-table design, GSI/LSI, condition expressions, DynamoDB Streams, cost optimisation, and connection management for serverless and Lambda workloads.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # DynamoDB Patterns

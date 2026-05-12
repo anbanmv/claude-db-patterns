@@ -2,6 +2,7 @@
 name: clickhouse-patterns
 description: ClickHouse table engine selection, schema design, ORDER BY as primary index, partitioning, materialized views, aggregation functions, and connection management for analytical workloads.
 origin: claude-db-patterns
+author: anbanmv
 ---
 
 # ClickHouse Patterns
