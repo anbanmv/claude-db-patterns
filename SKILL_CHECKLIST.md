@@ -1,6 +1,6 @@
 # Skill Writing Checklist
 
-Quick reference for writing and reviewing skills in this repo. Based on lessons learned from the mysql-patterns ECC contribution cycle.
+Quick reference for writing and reviewing skills in this repo.
 
 ---
 

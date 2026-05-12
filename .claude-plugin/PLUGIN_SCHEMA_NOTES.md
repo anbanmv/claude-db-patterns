@@ -1,6 +1,6 @@
 # Plugin Schema Notes
 
-Gotchas and rules learned from developing this plugin and contributing to affaan-m/everything-claude-code.
+Gotchas and rules learned while developing and maintaining this plugin.
 
 ---
 

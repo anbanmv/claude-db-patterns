@@ -61,7 +61,7 @@ That's it. The plugin is active in all your Claude Code sessions from that point
 
 ## Compatibility
 
-Works on its own or alongside other Claude Code plugins such as [everything-claude-code](https://github.com/affaan-m/everything-claude-code).
+Works on its own or alongside other Claude Code plugins.
 
 ## License
 
