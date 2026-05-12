@@ -1,10 +1,11 @@
 # claude-db-patterns
 
 [![Skills](https://img.shields.io/badge/skills-9-blue)](skills/)
+[![Commands](https://img.shields.io/badge/commands-3-orange)](commands/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/anbanmv/claude-db-patterns?style=flat)](https://github.com/anbanmv/claude-db-patterns/stargazers)
 
-**A database knowledge plugin for Claude Code.**
+**A database knowledge and tooling plugin for Claude Code.**
 
 ## What is this?
 
@@ -27,6 +28,16 @@ Think of it as having a database expert looking over your shoulder while you cod
 | **Cassandra** | A distributed wide-column database designed for high availability at scale | [cassandra-patterns](skills/cassandra-patterns/SKILL.md) |
 | **DynamoDB** | AWS managed NoSQL for serverless and Lambda stacks — single-table design, GSI, Streams | [dynamodb-patterns](skills/dynamodb-patterns/SKILL.md) |
 | **Database Migrations** | Tool-agnostic migration patterns covering Flyway, Liquibase, Alembic, and more | [database-migrations](skills/database-migrations/SKILL.md) |
+
+## Commands
+
+In addition to passive skill guidance, the plugin adds three slash commands you can invoke directly:
+
+| Command | What it does |
+|---|---|
+| `/db-review` | Audit a schema, query, or migration for anti-patterns and bugs. Returns a severity-graded findings table. |
+| `/db-choose` | Answer a few questions about your project and get a database recommendation with honest trade-offs. |
+| `/db-migrate` | Describe a schema change in plain English and get a ready-to-use migration file (Flyway, Liquibase, Alembic, golang-migrate, or Room). |
 
 ## How does it work?
 

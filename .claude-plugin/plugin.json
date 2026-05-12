@@ -1,6 +1,6 @@
 {
   "name": "claude-db-patterns",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Production-ready database skill patterns for Claude Code — MySQL/MariaDB, PostgreSQL, Redis, MongoDB, SQLite, ClickHouse, Cassandra, DynamoDB, and database migrations.",
   "author": {
     "name": "Anban Malarvendan",
@@ -28,5 +28,8 @@
   "mcpServers": {},
   "skills": [
     "./skills/"
+  ],
+  "commands": [
+    "./commands/"
   ]
 }

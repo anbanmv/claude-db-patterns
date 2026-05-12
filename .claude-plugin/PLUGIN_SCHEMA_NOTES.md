@@ -71,10 +71,34 @@ Pointing `skills` at a directory path (e.g. `"./skills/"`) causes Claude Code to
 
 ---
 
+## Commands
+
+Commands are `.md` files in a `commands/` directory at the repo root. They are auto-discovered — no explicit listing in `plugin.json` needed — but adding `"commands": ["./commands/"]` makes the path explicit and is recommended.
+
+### Command frontmatter
+
+```yaml
+---
+description: One-line description shown in /help output.
+---
+```
+
+- `description` is the only frontmatter field needed.
+- Use `$ARGUMENTS` in the body to capture anything the user types after the command name.
+- The body is prose instruction — write it as a prompt that Claude will follow when the command is invoked.
+
+### Gotchas
+
+- Command files must be **flat `.md` files** directly inside `commands/` — do not nest them in subdirectories.
+- `disable-model-invocation: true` can be set in frontmatter to prevent Claude from auto-running the command; omit it for normal interactive commands.
+
+---
+
 ## Version Bumping Convention
 
 | Change | Version bump |
 |---|---|
 | New skill added | Minor (`1.0.0` → `1.1.0`) |
-| Bug fix in existing skill | Patch (`1.1.0` → `1.1.1`) |
+| New command added | Minor (`1.0.0` → `1.1.0`) |
+| Bug fix in existing skill or command | Patch (`1.1.0` → `1.1.1`) |
 | Breaking change to manifest structure | Major (`1.x.x` → `2.0.0`) |

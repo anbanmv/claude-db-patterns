@@ -11,6 +11,16 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.4.0] — 2026-05-12
+
+### Added
+
+- **`/db-review` command** — structured anti-pattern and correctness review for any schema, query, migration, or connection config. Produces a severity-graded findings table (Critical / Warning / Suggestion) and a plain-English verdict.
+- **`/db-choose` command** — interactive database recommender. Asks up to six targeted questions (access pattern, scale, schema structure, hosting, consistency, team experience) and returns a ranked recommendation with honest trade-offs, tied directly to the project's constraints.
+- **`/db-migrate` command** — scaffolds a production-ready migration file from a plain-English description of the schema change. Supports Flyway, Liquibase, Alembic, golang-migrate, and Room. Applies zero-downtime patterns automatically (Expand-Contract, `CONCURRENTLY` indexes, batched backfills) and always includes a rollback migration.
+
+---
+
 ## [1.3.0] — 2026-05-12
 
 ### Added
@@ -49,7 +59,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Plugin manifest (`.claude-plugin/plugin.json`) with MIT license.
 - `README.md` with plain-English description for non-technical readers.
 
-[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.0.0...v1.1.0
