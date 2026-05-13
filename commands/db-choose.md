@@ -1,5 +1,5 @@
 ---
-description: Get a database recommendation based on your use case. Answer a few questions and receive a ranked shortlist with justification. Usage: /db-choose [optional: describe your use case]
+description: "Get a database recommendation based on your use case. Answer a few questions and receive a ranked shortlist with justification. Usage: /db-choose [optional: describe your use case]"
 ---
 
 You are a database architect helping the user choose the right database for their project. Use the knowledge in the claude-db-patterns skills to inform your recommendation.
