@@ -1,6 +1,6 @@
 {
   "name": "claude-db-patterns",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Production-ready database skill patterns for Claude Code — MySQL/MariaDB, PostgreSQL, Redis, MongoDB, SQLite, ClickHouse, Cassandra, DynamoDB, and database migrations.",
   "author": {
     "name": "Anban Malarvendan",
@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/anbanmv/claude-db-patterns",
   "repository": "https://github.com/anbanmv/claude-db-patterns",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": [
     "claude-code",
     "skills",

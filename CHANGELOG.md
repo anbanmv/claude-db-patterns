@@ -11,6 +11,22 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.5.0] — 2026-05-13
+
+### Added
+
+- **`/db-innodb-deadlock-analysis` command** — paste `SHOW ENGINE INNODB STATUS` output (or just the `LATEST DETECTED DEADLOCK` block) and receive a structured breakdown of both transactions, the locks held and waited, a plain-English explanation of the lock cycle, root cause classification (opposite row order, missing index, gap lock, auto-increment, foreign key cascade, long transaction), targeted SQL and config fixes, and an application-level retry template for error 1213.
+
+### Changed
+
+- **postgres-patterns** skill expanded from 147 to 642 lines. Adds: `EXPLAIN ANALYZE` plan reading, full index type selection guide (B-tree, GIN, GiST, BRIN, partial, covering, concurrent), JSONB operators and indexing strategies, pgbouncer configuration and sizing, VACUUM/autovacuum tuning, advisory locks, `pg_stat_statements` diagnostics, anti-patterns table, and configuration reference. Skill is now fully original content (Supabase attribution removed).
+
+### Fixed
+
+- `plugin.json` license field corrected from `"MIT"` to `"Apache-2.0"` to match the LICENSE file.
+
+---
+
 ## [1.4.0] — 2026-05-12
 
 ### Added
