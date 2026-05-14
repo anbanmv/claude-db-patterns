@@ -67,10 +67,10 @@ That's it. The plugin is active in all your Claude Code sessions from that point
 
 ## Who is this for?
 
-- **Developers new to databases** — get expert guidance without years of experience
-- **Experienced developers** — a quick reference so you don't have to memorise every edge case
-- **Mobile developers** — SQLite and embedded database patterns ready to use
-- **Backend developers** — production-grade patterns for MySQL, PostgreSQL, MongoDB, and Redis
+- **Developers new to databases:** get expert guidance without years of experience
+- **Experienced developers:** a quick reference so you don't have to memorise every edge case
+- **Mobile developers:** SQLite and embedded database patterns ready to use
+- **Backend developers:** production-grade patterns for MySQL, PostgreSQL, MongoDB, and Redis
 
 ## Compatibility
 
