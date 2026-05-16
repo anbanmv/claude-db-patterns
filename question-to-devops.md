@@ -1,12 +1,15 @@
-# Questions for DevOps — db-review integration
+# Questions for DevOps — db-mr-review integration
 
 **Where to put the file**
-1. What is the repo where the AI review commands/prompts live — can you share the link or path?
-2. Is there a specific directory where custom commands or prompts are stored?
+1. Which repo do the AI review prompts or rules live in — can you share the link or folder path so I know where to drop the file?
+2. Is there a specific folder inside that repo where these kinds of files go?
 
-**Format compatibility**
-3. Does the existing review output follow a specific format or structure? The `/db-review` command outputs findings in a Critical / Warning / Suggestion table — does that need to match or can it be its own section?
-4. Is there a max length or token limit for what a command can output?
+**How the output looks**
+3. Does the current AI reviewer follow a particular layout when it posts its findings as an MR comment — for example, does it use specific headings or labels? The db-mr-review command posts a findings table with Critical / Warning / Suggestion labels. Should it match the existing layout, or is it fine as its own separate section?
+4. Is there a limit on how long the AI reviewer's comment can be? Some pipelines cut off responses that are too long.
 
-**Scope**
-5. Which databases are used in your projects — so I can confirm the relevant skills are in scope and the command covers them correctly.
+**What the pipeline does with the findings**
+5. Does the pipeline just post the review as a comment for people to read, or does it also take actions based on the findings — for example, automatically blocking the merge if something critical is found, or sending a Slack alert? This will help me decide whether the command needs to output its findings in a format that a script can process, in addition to the human-readable comment.
+
+**Which databases are in use**
+6. Which databases do your projects use — for example MySQL, PostgreSQL, MongoDB? This helps me confirm the review covers the right databases for your codebase.
