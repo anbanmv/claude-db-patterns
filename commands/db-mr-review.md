@@ -24,27 +24,63 @@ User input: $ARGUMENTS
 
 4. **Load the relevant skill** — apply the anti-patterns, rules, and best practices from the matching skill (e.g. `mysql-patterns`, `postgres-patterns`, `database-migrations`).
 
-5. **Review each DB-related file** and produce a structured report using this exact format:
+5. **For migration files specifically, run these safety checks in addition to the skill rules:**
+
+   - **Destructive operations** — flag any `DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, or `DELETE` without a `WHERE` clause as Critical. Confirm intent is explicit.
+   - **Column type changes** — flag `ALTER COLUMN … TYPE` or equivalent as Critical. Type changes can silently truncate or corrupt existing data.
+   - **Non-idempotent statements** — flag `CREATE TABLE`, `CREATE INDEX`, `ADD COLUMN` without `IF NOT EXISTS` (where the database supports it) as Warning. Rerunning the migration should not error.
+   - **Missing rollback** — flag if the migration has no corresponding down/rollback migration as Warning.
+   - **Zero-downtime violations** — flag as Warning if:
+     - A new `NOT NULL` column is added without a default value (locks table on MySQL; unsafe on PostgreSQL < 11)
+     - An index is created without `CONCURRENTLY` (PostgreSQL) or `ALGORITHM=INPLACE` (MySQL)
+     - A column is renamed directly instead of using Expand-Contract pattern
+   - **Irreversible operations** — flag `DROP` statements that have no safe rollback path as Critical with an explicit note that this cannot be undone.
+   - **Mixed DDL and DML** — flag migrations that combine schema changes (`ALTER`, `CREATE`) with large data backfills in a single transaction as Warning. Large transactions can cause lock timeouts.
+
+6. **Run these security checks across all DB-related files:**
+
+   - **Hardcoded credentials** — flag any plaintext passwords, API keys, or connection strings embedded directly in code or config files as Critical.
+   - **Overly permissive grants** — flag `GRANT ALL PRIVILEGES` or `GRANT ... TO 'root'` as Critical. Permissions should follow least-privilege.
+   - **Unparameterised queries** — flag raw string concatenation or interpolation into SQL statements (e.g. `"SELECT * FROM users WHERE id = " + userId`) as Critical. This is a SQL injection risk.
+   - **Missing WHERE on UPDATE/DELETE** — flag any `UPDATE` or `DELETE` statement with no `WHERE` clause as Critical. This affects every row in the table.
+   - **World-readable config** — flag database config files that set permissions too broadly (e.g. `bind-address = 0.0.0.0` without firewall context, or `skip-grant-tables`) as Critical.
+   - **Unencrypted connections** — flag connection configs that explicitly disable TLS/SSL (e.g. `ssl_mode=DISABLE`, `sslmode=disable`) as Warning.
+   - **Excessive privilege in application accounts** — flag connection configs or ORM setups using a superuser or root account for the application connection as Warning.
+   - **Sensitive data without protection** — flag columns named `password`, `ssn`, `credit_card`, `token`, or similar that are defined as plain `VARCHAR`/`TEXT` with no indication of hashing or encryption as Warning.
+
+7. **Review each DB-related file** and produce a structured report using this exact format:
 
 ---
 
 ### DB Review — MR
 
-**Files reviewed:** `path/to/file1`, `path/to/file2`
+> Reviewed **N file(s)** · 🔴 **N critical** · 🟡 **N warning** · 🟢 **N suggestion** · Overall: **PASS / PASS WITH WARNINGS / FAIL**
+
 **Database(s):** [e.g. PostgreSQL, MySQL]
 
-| # | File | Line | Severity | Finding | Fix |
-|---|---|---|---|---|---|
-| 1 | `path/to/file` | L42 | 🔴 Critical | ... | ... |
-| 2 | `path/to/file` | L17 | 🟡 Warning | ... | ... |
-| 3 | `path/to/file` | L88 | 🟢 Suggestion | ... | ... |
+---
+
+#### `path/to/first-file.sql` — [Database] [Type: Schema / Query / Migration / Config]
+
+| # | Line | Severity | Finding | Fix |
+|---|---|---|---|---|
+| 1 | L42 | 🔴 Critical | ... | ... |
+| 2 | L17 | 🟡 Warning | ... | ... |
+
+---
+
+#### `path/to/second-file.py` — [Database] [Type]
+
+| # | Line | Severity | Finding | Fix |
+|---|---|---|---|---|
+| 1 | L88 | 🟢 Suggestion | ... | ... |
+
+---
 
 **Severity guide:**
 - 🔴 Critical — correctness bug, data loss risk, or security issue. Must fix before merge.
 - 🟡 Warning — performance problem or anti-pattern that will hurt at scale. Should fix.
 - 🟢 Suggestion — style, clarity, or minor optimisation. Nice to have.
-
-**Overall:** PASS / PASS WITH WARNINGS / FAIL
 
 **Summary:** [1–2 sentence plain-English verdict on the database changes in this MR.]
 
@@ -53,12 +89,11 @@ User input: $ARGUMENTS
 ## Rules
 
 - Review only DB-related files. Silently ignore all other files.
-- Always include the filename and line number for every finding.
-- If a file-level line number cannot be determined, use the file name alone.
+- Always produce one section per DB-related file, with the filename as the section heading.
+- Always include the line number for every finding. If a line number cannot be determined, omit the Line column for that file.
+- If a file has no findings, output the heading and a single line: `✅ No issues found.`
 - Do not rewrite code. Show a targeted inline fix for each finding only.
 - Do not offer to apply fixes — this output is a read-only MR comment.
 - Do not invent findings. Only flag issues present in the code.
-- If multiple files target different databases, group findings by database system.
-- If the MR contains only Suggestion-level findings, Overall is PASS.
-- If the MR contains at least one Warning and no Critical, Overall is PASS WITH WARNINGS.
-- If the MR contains at least one Critical, Overall is FAIL.
+- Overall verdict in the summary line: only Suggestions → PASS, at least one Warning and no Critical → PASS WITH WARNINGS, at least one Critical → FAIL.
+- If there are zero findings across all files, the summary line reads: Reviewed **N file(s)** · 🟢 **No issues found** · Overall: **PASS**.
