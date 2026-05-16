@@ -56,19 +56,44 @@ Before doing anything else, determine what kind of input was provided:
    - **Excessive privilege in application accounts** — flag connection configs or ORM setups using a superuser or root account for the application connection as Warning.
    - **Sensitive data without protection** — flag columns named `password`, `ssn`, `credit_card`, `token`, or similar that are defined as plain `VARCHAR`/`TEXT` with no indication of hashing or encryption as Warning.
 
-7. **Review each DB-related file** and produce a structured report using this exact format:
+7. **Scan for breaking changes across all DB-related files and migrations:**
+
+   Breaking changes are schema or query modifications that can break existing application code without a coordinated deployment. Flag each one as Critical with a `⚠️ Breaking` label and explain what will break.
+
+   - **Column renamed** — any `RENAME COLUMN` or equivalent. Any application code referencing the old column name will error immediately after migration. Flag as Critical.
+   - **Column dropped** — any `DROP COLUMN`. Application code that reads or writes that column will error. Flag as Critical.
+   - **Column type narrowed** — e.g. `VARCHAR(255)` → `VARCHAR(50)`, `BIGINT` → `INT`, `TEXT` → `VARCHAR`. Existing data may be truncated; existing queries may fail type validation. Flag as Critical.
+   - **NOT NULL added to existing column without default** — existing rows with NULL in that column will fail constraint validation; application INSERT paths that omit the column will break. Flag as Critical.
+   - **Table renamed** — any `RENAME TABLE` or equivalent. All application queries referencing the old name will break. Flag as Critical.
+   - **Table dropped** — any `DROP TABLE`. All application code referencing that table breaks immediately. Flag as Critical.
+   - **Index dropped** — any `DROP INDEX`. Queries that depended on that index for acceptable performance will degrade silently. Flag as Warning.
+   - **Unique constraint added to existing column** — existing duplicate values will cause the migration to fail; future inserts that previously succeeded may now be rejected. Flag as Critical.
+   - **Foreign key added to existing column** — existing rows with no matching parent row will cause the migration to fail. Flag as Warning — confirm referential integrity before applying.
+   - **Default value removed from column** — application code that relied on the database-side default for INSERT paths will now fail or produce NULL. Flag as Warning.
+
+   For each breaking change found, add a dedicated **⚠️ Breaking Changes** section above the per-file findings table for that file:
+
+   > ⚠️ **Breaking Changes detected** — the following changes will break existing application code. Coordinate deployment with application changes or use a backwards-compatible migration strategy.
+
+8. **Review each DB-related file** and produce a structured report using this exact format:
 
 ---
 
 ### DB Review — MR
 
-> Reviewed **N file(s)** · 🔴 **N critical** · 🟡 **N warning** · 🟢 **N suggestion** · Overall: **PASS / PASS WITH WARNINGS / FAIL**
+> Reviewed **N file(s)** · ⚠️ **N breaking** · 🔴 **N critical** · 🟡 **N warning** · 🟢 **N suggestion** · Overall: **PASS / PASS WITH WARNINGS / FAIL**
 
 **Database(s):** [e.g. PostgreSQL, MySQL]
 
 ---
 
 #### `path/to/first-file.sql` — [Database] [Type: Schema / Query / Migration / Config]
+
+> ⚠️ **Breaking Changes detected** — the following changes will break existing application code. Coordinate deployment with application changes or use a backwards-compatible migration strategy.
+
+| # | Line | Change | Impact |
+|---|---|---|---|
+| 1 | L10 | `RENAME COLUMN email → email_address` | All queries referencing `email` will error after migration. |
 
 | # | Line | Severity | Finding | Fix |
 |---|---|---|---|---|
@@ -104,6 +129,7 @@ Before doing anything else, determine what kind of input was provided:
 - Do not offer to apply fixes — this output is a read-only MR comment.
 - Do not invent findings. Only flag issues present in the code.
 - **Diff mode:** flag issues only on added lines (`+` prefix). Do not flag pre-existing issues on unchanged context lines — those were not introduced by this MR.
+- **Breaking changes:** always surface breaking changes even if they are intentional — the reviewer must explicitly acknowledge them. Include the breaking count in the summary stats line. If there are no breaking changes, omit the ⚠️ breaking count from the summary stats line entirely.
 - **File list mode:** review the full file and note `(line numbers approximate — no diff provided)` beneath the file heading.
 - Overall verdict in the summary line: only Suggestions → PASS, at least one Warning and no Critical → PASS WITH WARNINGS, at least one Critical → FAIL.
 - If there are zero findings across all files, the summary line reads: Reviewed **N file(s)** · 🟢 **No issues found** · Overall: **PASS**.
