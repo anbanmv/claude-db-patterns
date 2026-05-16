@@ -1,7 +1,7 @@
 # claude-db-patterns
 
 [![Skills](https://img.shields.io/badge/skills-9-blue)](skills/)
-[![Commands](https://img.shields.io/badge/commands-4-orange)](commands/)
+[![Commands](https://img.shields.io/badge/commands-5-orange)](commands/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/anbanmv/claude-db-patterns?style=flat)](https://github.com/anbanmv/claude-db-patterns/stargazers)
 
@@ -31,11 +31,12 @@ Think of it as having a database expert looking over your shoulder while you cod
 
 ## Commands
 
-In addition to passive skill guidance, the plugin adds four slash commands you can invoke directly:
+In addition to passive skill guidance, the plugin adds five slash commands you can invoke directly:
 
 | Command | What it does |
 |---|---|
 | `/db-review` | Audit a schema, query, or migration for anti-patterns and bugs. Returns a severity-graded findings table. |
+| `/db-mr-review` | Automated database review for merge requests. Scans changed files, skips non-DB files silently, and produces a self-contained report with file and line references suitable for posting as an MR comment. |
 | `/db-choose` | Answer a few questions about your project and get a database recommendation with honest trade-offs. |
 | `/db-migrate` | Describe a schema change in plain English and get a ready-to-use migration file (Flyway, Liquibase, Alembic, golang-migrate, or Room). |
 | `/db-innodb-deadlock-analysis` | Paste `SHOW ENGINE INNODB STATUS` output and get a structured breakdown of both transactions, the lock cycle, root cause, and targeted fixes. |

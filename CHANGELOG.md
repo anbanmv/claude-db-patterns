@@ -11,6 +11,14 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.6.0] — 2026-05-16
+
+### Added
+
+- **`/db-mr-review` command** — automated database review for merge requests. Accepts a diff or list of changed files, silently skips non-DB files, and produces a self-contained report with file name and line number references for every finding. Output is suitable for posting directly as an MR comment. Overall verdict (PASS / PASS WITH WARNINGS / FAIL) is determined automatically based on finding severity.
+
+---
+
 ## [1.5.0] — 2026-05-13
 
 ### Added
@@ -75,7 +83,9 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Plugin manifest (`.claude-plugin/plugin.json`) with MIT license.
 - `README.md` with plain-English description for non-technical readers.
 
-[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/anbanmv/claude-db-patterns/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/anbanmv/claude-db-patterns/compare/v1.1.0...v1.2.0
