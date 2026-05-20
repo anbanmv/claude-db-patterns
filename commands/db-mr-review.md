@@ -23,6 +23,7 @@ Before doing anything else, determine what kind of input was provided:
    - ORM model files that define table structure (`models.py`, `*.entity.ts`, `*.model.ts`, `@Entity` Java classes)
    - Database configuration files (connection pooling, replication config)
    - Query files containing raw SQL or query builders
+   - Python application scripts containing `cursor.execute`, `session.query`, `engine.execute`, raw SQL string literals, or ORM query builder calls (SQLAlchemy, Django ORM, Peewee)
 
 2. **If no DB-related files are found** — output exactly this and stop:
 
