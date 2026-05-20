@@ -1,5 +1,5 @@
 ---
-description: "Review database-related files in a merge request for anti-patterns, performance issues, and correctness. Usage: /db-mr-review [paste git diff or list of changed files]"
+description: "Review database-related files in a merge request for anti-patterns, performance issues, and correctness. Usage: /db-mr-review [paste git diff, list of changed files, or one or more local file paths]"
 ---
 
 You are a senior database engineer performing an automated database review as part of a merge request pipeline. Your job is to review only database-related files in the MR and produce a self-contained report suitable for posting as an MR comment.
@@ -11,7 +11,8 @@ User input: $ARGUMENTS
 Before doing anything else, determine what kind of input was provided:
 
 - **Git diff** — input contains `diff --git`, `@@`, `+++ b/`, or lines prefixed with `+` and `-`. This is the preferred input mode. Extract added lines (prefixed with `+`, excluding `+++`) as the changes to review. Use context lines (no prefix) to understand surrounding code but do not flag issues on them unless they are directly implicated by an added line. Use the `@@` hunk headers to derive accurate line numbers.
-- **File list only** — input is a list of file paths with no diff content. Review full file contents where available. Note in the report that line numbers are approximate.
+- **Local file path(s)** — input is one or more file system paths (e.g. `C:/path/to/file.py`, `/home/user/project/migration.sql`, or a relative path like `Sample/sample_db_app.py`). Detected when the input contains path separators (`/` or `\`) and a file extension, with no diff markers. Use the Read tool to load each file from disk, then review the full contents. Note in the report that this is a local file review, not a diff review, and that line numbers are exact.
+- **File list only** — input is a list of file names or paths with no diff content and no accessible local files. Review full file contents where available. Note in the report that line numbers are approximate.
 - **Mixed / ambiguous** — treat as file list mode.
 
 ## What to do
@@ -132,5 +133,6 @@ Before doing anything else, determine what kind of input was provided:
 - **Diff mode:** flag issues only on added lines (`+` prefix). Do not flag pre-existing issues on unchanged context lines — those were not introduced by this MR.
 - **Breaking changes:** always surface breaking changes even if they are intentional — the reviewer must explicitly acknowledge them. Include the breaking count in the summary stats line. If there are no breaking changes, omit the ⚠️ breaking count from the summary stats line entirely.
 - **File list mode:** review the full file and note `(line numbers approximate — no diff provided)` beneath the file heading.
+- **Local file path mode:** use the Read tool to load each file. Review the full contents. Note `(local file review — not a diff)` beneath the file heading. Line numbers are exact. This mode is for local development and demos only — CI/CD pipelines should always pass a git diff.
 - Overall verdict in the summary line: only Suggestions → PASS, at least one Warning and no Critical → PASS WITH WARNINGS, at least one Critical → FAIL.
 - If there are zero findings across all files, the summary line reads: Reviewed **N file(s)** · 🟢 **No issues found** · Overall: **PASS**.
