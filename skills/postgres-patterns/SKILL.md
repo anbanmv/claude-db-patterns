@@ -1,6 +1,6 @@
 ---
 name: postgres-patterns
-description: PostgreSQL patterns for query optimization, EXPLAIN ANALYZE, JSONB, indexing, pgbouncer connection pooling, VACUUM tuning, advisory locks, RLS, and diagnostics.
+description: PostgreSQL patterns for query optimization, EXPLAIN ANALYZE, JSONB, full-text search, table partitioning, indexing, pgbouncer connection pooling, VACUUM tuning, advisory locks, RLS, backup/PITR, logical replication, and diagnostics.
 origin: claude-db-patterns
 author: anbanmv
 ---
@@ -25,6 +25,10 @@ reclaims them. Connection overhead is high — always pool with pgbouncer in pro
 - Tuning autovacuum for high-write tables
 - Implementing Row Level Security (RLS) policies
 - Using advisory locks for distributed coordination
+- Implementing full-text search with tsvector/tsquery
+- Partitioning large tables for query pruning and bulk purge
+- Setting up logical replication between PostgreSQL instances
+- Backing up and recovering databases with pg_dump or pg_basebackup
 
 ---
 
@@ -229,6 +233,339 @@ WHERE id = $1;
 UPDATE users
 SET metadata = metadata - 'temp_token'
 WHERE id = $1;
+```
+
+---
+
+## Full-Text Search
+
+PostgreSQL's built-in FTS uses `tsvector` (a processed document) and `tsquery` (a search expression). It handles stemming, stop-words, and ranking without an external search engine — sufficient for most application search needs.
+
+### Storing and Indexing tsvector
+
+```sql
+-- Add a generated tsvector column — stays in sync automatically
+ALTER TABLE articles
+  ADD COLUMN search_vector tsvector
+    GENERATED ALWAYS AS (
+      setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+      setweight(to_tsvector('english', coalesce(body,  '')), 'B')
+    ) STORED;
+
+-- GIN index on the generated column
+CREATE INDEX idx_articles_fts ON articles USING gin (search_vector);
+```
+
+`setweight` assigns priority labels (`A`–`D`) so title matches rank higher than body matches.
+
+### Querying
+
+```sql
+-- to_tsquery: requires explicit operators (& | !)
+SELECT id, title, ts_rank(search_vector, query) AS rank
+FROM articles, to_tsquery('english', 'postgres & index') query
+WHERE search_vector @@ query
+ORDER BY rank DESC
+LIMIT 20;
+
+-- plainto_tsquery: converts plain user input — safer for search boxes
+SELECT id, title
+FROM articles
+WHERE search_vector @@ plainto_tsquery('english', 'postgresql indexing tips');
+
+-- websearch_to_tsquery: parses Google-style input ("postgres" -oracle)
+SELECT id, title
+FROM articles
+WHERE search_vector @@ websearch_to_tsquery('english', '"postgres" -oracle');
+```
+
+### Highlighting Matches
+
+```sql
+SELECT
+  id,
+  ts_headline(
+    'english',
+    body,
+    plainto_tsquery('english', $1),
+    'MaxWords=35, MinWords=15, StartSel=<b>, StopSel=</b>'
+  ) AS snippet
+FROM articles
+WHERE search_vector @@ plainto_tsquery('english', $1);
+```
+
+### Multi-Language Support
+
+```sql
+-- Use a separate config column to support per-row language
+ALTER TABLE articles ADD COLUMN lang regconfig NOT NULL DEFAULT 'english';
+
+-- Query with per-row config
+SELECT * FROM articles
+WHERE to_tsvector(lang, body) @@ plainto_tsquery(lang::text, $1);
+```
+
+**FTS vs pg_trgm:**
+
+| Need | Use |
+|------|-----|
+| Word-based search, stemming, ranking | `tsvector` + GIN |
+| Substring / fuzzy matching (`LIKE '%term%'`, typos) | `pg_trgm` GIN index |
+| Both | Add both indexes — query planner picks the right one |
+
+```sql
+-- pg_trgm for fuzzy / ILIKE queries
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX idx_products_name_trgm ON products USING gin (name gin_trgm_ops);
+
+SELECT name FROM products
+WHERE name ILIKE '%postgre%'
+ORDER BY similarity(name, 'postgre') DESC;
+```
+
+---
+
+## Table Partitioning
+
+Declarative partitioning (pg 10+) splits a table into child tables. The planner prunes irrelevant partitions when the `WHERE` clause matches the partition key — only possible with direct column predicates, not expressions.
+
+**Key constraints:**
+- Unique indexes (including the PRIMARY KEY) must include the partition key column.
+- Foreign key references *to* a partitioned table are supported in pg 12+; FK references *from* a partitioned table require pg 11+.
+
+### PARTITION BY RANGE (time-series / log tables)
+
+```sql
+CREATE TABLE events (
+  id          bigint GENERATED ALWAYS AS IDENTITY,
+  occurred_at timestamptz NOT NULL,
+  type        text NOT NULL,
+  payload     jsonb,
+  PRIMARY KEY (id, occurred_at)    -- partition key must be in every unique index
+) PARTITION BY RANGE (occurred_at);
+
+-- Create partitions — one per month
+CREATE TABLE events_2024_01 PARTITION OF events
+  FOR VALUES FROM ('2024-01-01') TO ('2024-02-01');
+
+CREATE TABLE events_2024_02 PARTITION OF events
+  FOR VALUES FROM ('2024-02-01') TO ('2024-03-01');
+
+-- Default partition catches anything not matched by explicit ranges
+CREATE TABLE events_default PARTITION OF events DEFAULT;
+```
+
+**Partition maintenance:**
+
+```sql
+-- Add a new month partition (run before the month starts)
+CREATE TABLE events_2025_06 PARTITION OF events
+  FOR VALUES FROM ('2025-06-01') TO ('2025-07-01');
+
+-- Detach and archive old partition (non-blocking in pg 14+ with CONCURRENTLY)
+ALTER TABLE events DETACH PARTITION events_2024_01 CONCURRENTLY;
+-- Now drop or archive it independently
+DROP TABLE events_2024_01;
+```
+
+> Detaching / dropping a partition is orders of magnitude faster than `DELETE FROM events WHERE occurred_at < '2024-02-01'` — no row locks, no VACUUM needed.
+
+### PARTITION BY LIST (discrete values)
+
+```sql
+CREATE TABLE orders (
+  id     bigint GENERATED ALWAYS AS IDENTITY,
+  region text NOT NULL,
+  total  numeric(15,2) NOT NULL,
+  PRIMARY KEY (id, region)
+) PARTITION BY LIST (region);
+
+CREATE TABLE orders_na   PARTITION OF orders FOR VALUES IN ('NA');
+CREATE TABLE orders_eu   PARTITION OF orders FOR VALUES IN ('EU');
+CREATE TABLE orders_apac PARTITION OF orders FOR VALUES IN ('APAC');
+CREATE TABLE orders_rest PARTITION OF orders DEFAULT;
+```
+
+### PARTITION BY HASH (even distribution)
+
+```sql
+CREATE TABLE audit_log (
+  id      bigint GENERATED ALWAYS AS IDENTITY,
+  user_id bigint NOT NULL,
+  action  text NOT NULL,
+  PRIMARY KEY (id, user_id)
+) PARTITION BY HASH (user_id);
+
+-- 4 evenly-distributed partitions (modulus = total, remainder = partition index)
+CREATE TABLE audit_log_0 PARTITION OF audit_log FOR VALUES WITH (MODULUS 4, REMAINDER 0);
+CREATE TABLE audit_log_1 PARTITION OF audit_log FOR VALUES WITH (MODULUS 4, REMAINDER 1);
+CREATE TABLE audit_log_2 PARTITION OF audit_log FOR VALUES WITH (MODULUS 4, REMAINDER 2);
+CREATE TABLE audit_log_3 PARTITION OF audit_log FOR VALUES WITH (MODULUS 4, REMAINDER 3);
+```
+
+### Verifying Partition Pruning
+
+```sql
+-- Confirm planner prunes to one partition
+EXPLAIN SELECT * FROM events WHERE occurred_at >= '2024-03-01' AND occurred_at < '2024-04-01';
+-- Output should show: "Partitions selected: 1" and only events_2024_03
+```
+
+**When to partition vs. when to index:**
+
+| Situation | Recommendation |
+|-----------|----------------|
+| Table < 100 GB | Index only — partition overhead slows point queries |
+| Table > 200 GB, queries always filter on a date column | `RANGE` partition |
+| Need fast bulk deletes by date (log retention, GDPR) | `RANGE` + `DETACH PARTITION` |
+| Low-cardinality discrete split column (region, tenant) | `LIST` partition |
+| No natural range, want even write spread | `HASH` partition |
+
+---
+
+## Backup & Point-in-Time Recovery
+
+### Logical Backup with `pg_dump`
+
+```bash
+# Dump a single database in custom format (compressed, supports parallel restore)
+pg_dump \
+  -h localhost -U postgres -d myapp \
+  -Fc -Z 5 \
+  -f /backups/myapp_$(date +%F).dump
+
+# Restore
+pg_restore \
+  -h localhost -U postgres -d myapp \
+  -j 4 \                        # parallel jobs — speeds up large restores
+  /backups/myapp_2024-03-01.dump
+
+# Dump only schema (no data)
+pg_dump -h localhost -U postgres -d myapp -s -f /backups/schema.sql
+
+# Dump all databases + global objects (roles, tablespaces)
+pg_dumpall -h localhost -U postgres -f /backups/all_$(date +%F).sql
+```
+
+> `-Fc` (custom format) is preferred over plain SQL — it supports `pg_restore -j` for parallel restores and selective table/object extraction.
+
+### Physical Backup with `pg_basebackup`
+
+```bash
+# Hot physical backup — consistent snapshot while PostgreSQL is running
+pg_basebackup \
+  -h localhost -U replicator \
+  -D /backups/base \
+  -Ft -z \                      # tar + gzip
+  -Xs \                         # include WAL via streaming
+  -P                            # show progress
+
+# Restore: extract to a clean data directory, then start postgres
+tar -xzf /backups/base/base.tar.gz -C /var/lib/postgresql/data
+tar -xzf /backups/base/pg_wal.tar.gz -C /var/lib/postgresql/data/pg_wal
+pg_ctl start -D /var/lib/postgresql/data
+```
+
+### WAL Archiving for PITR
+
+Enable WAL archiving in `postgresql.conf`:
+
+```ini
+wal_level = replica             # minimum level required for archiving
+archive_mode = on
+archive_command = 'cp %p /wal_archive/%f'   # or: 'aws s3 cp %p s3://bucket/wal/%f'
+archive_timeout = 60            # force a WAL switch every 60 s (limits RPO)
+```
+
+Recover to a point in time with a `recovery_signal` file and `postgresql.conf`:
+
+```bash
+# 1. Restore base backup to data directory
+# 2. Create recovery signal file
+touch /var/lib/postgresql/data/recovery.signal
+
+# 3. Configure recovery target in postgresql.conf
+cat >> /var/lib/postgresql/data/postgresql.conf <<EOF
+restore_command = 'cp /wal_archive/%f %p'
+recovery_target_time = '2024-03-01 14:30:00 UTC'
+recovery_target_action = 'promote'
+EOF
+
+# 4. Start PostgreSQL — it replays WAL up to the target time and promotes
+pg_ctl start -D /var/lib/postgresql/data
+```
+
+**Backup strategy summary:**
+
+| Method | RPO | RTO | Best For |
+|--------|-----|-----|----------|
+| `pg_dump` (daily) | 24 h | Hours | Small DBs (< 10 GB), dev environments |
+| `pg_dump` + WAL archiving | Minutes | Hours | Medium DBs, simple setup |
+| `pg_basebackup` + WAL archiving | Seconds–minutes | 15–30 min | Large production DBs |
+| Streaming replica promotion | Seconds | < 2 min | HA — always keep a hot standby |
+
+---
+
+## Logical Replication
+
+Logical replication streams individual row changes (INSERT/UPDATE/DELETE) rather than binary WAL blocks — safe across major PostgreSQL versions and lets you replicate a single table or database subset.
+
+### Publisher (source database)
+
+```ini
+# postgresql.conf
+wal_level = logical    # must be 'logical' (higher than 'replica')
+```
+
+```sql
+-- Create a publication for the tables you want to replicate
+CREATE PUBLICATION my_pub FOR TABLE orders, products;
+
+-- Or replicate all tables in the database
+CREATE PUBLICATION my_pub FOR ALL TABLES;
+
+-- Check what's published
+SELECT * FROM pg_publication_tables WHERE pubname = 'my_pub';
+```
+
+### Subscriber (target database)
+
+```sql
+-- Tables must already exist on the subscriber with the same schema
+CREATE SUBSCRIPTION my_sub
+  CONNECTION 'host=source-host port=5432 dbname=myapp user=replicator password=secret'
+  PUBLICATION my_pub;
+
+-- Check replication lag
+SELECT
+  subname,
+  received_lsn,
+  latest_end_lsn,
+  pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), received_lsn)) AS lag_size
+FROM pg_stat_subscription;
+```
+
+### Replication Slot Health (publisher side)
+
+```sql
+-- Replication slots that are not consumed accumulate WAL — monitor for bloat
+SELECT
+  slot_name,
+  active,
+  pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn)) AS lag_size,
+  confirmed_flush_lsn
+FROM pg_replication_slots;
+
+-- DANGER: drop a slot only if the subscriber is permanently decommissioned
+-- An inactive slot with growing lag will eventually fill your disk
+SELECT pg_drop_replication_slot('my_sub');
+```
+
+> A stale replication slot prevents WAL from being cleaned up. If lag exceeds available disk space the publisher will crash. Set `max_slot_wal_keep_size` (pg 13+) as a safety limit.
+
+```ini
+# postgresql.conf — limit WAL retained for lagging slots (pg 13+)
+max_slot_wal_keep_size = 10GB
 ```
 
 ---
@@ -578,6 +915,10 @@ WHERE NOT blocked.granted;
 | `max_connections` > 200 with no pooler | Each connection is a process, ~5 MB RAM each | Add pgbouncer in front |
 | RLS without `(SELECT fn())` wrapper | Function evaluated per row — full table cost | Wrap in `(SELECT auth.uid())` |
 | Unbounded `IN (...)` list | Parser overhead, plan cache misses | Use `= ANY($1::bigint[])` with array parameter |
+| `LIKE '%term%'` for search instead of FTS | Can't use any index | `tsvector` + GIN for word search; `pg_trgm` GIN for substring/fuzzy |
+| Partition key not in PRIMARY KEY | PostgreSQL rejects the table definition outright | Always include the partition column in every unique and primary key |
+| Leaving a stale replication slot | Slot prevents WAL cleanup; disk fills up and crashes the publisher | Monitor `pg_replication_slots.lag_size`; drop unused slots; set `max_slot_wal_keep_size` |
+| `pg_dump` plain SQL format for large databases | No parallel restore; one big file is slow to restore under pressure | Use `-Fc` (custom format) + `pg_restore -j N` for parallel restores |
 
 ---
 
