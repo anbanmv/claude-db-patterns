@@ -344,6 +344,102 @@ INSERT INTO sessions (user_id, data, expires_at) VALUES (?, ?, ?);
 SELECT BIN_TO_UUID(id, TRUE) AS id, user_id FROM sessions WHERE id = UUID_TO_BIN(?, TRUE);
 ```
 
+### Collation Reference
+
+| Collation | Behaviour | Use When |
+|-----------|-----------|----------|
+| `utf8mb4_unicode_ci` | Case + accent insensitive; correct Unicode sort | General default (MySQL 5.x / MariaDB) |
+| `utf8mb4_0900_ai_ci` | Same but UCA 9.0 — faster | New schemas on MySQL 8.0+ |
+| `utf8mb4_bin` | Byte-exact, case-sensitive | Tokens, hashes, case-sensitive identifiers |
+| `utf8mb4_general_ci` | Case insensitive; incorrect Unicode sort | Legacy — avoid on new schemas |
+
+Mixed collations across `JOIN` columns cause implicit conversion and prevent index use. Keep the same collation on every column that participates in a join or comparison.
+
+## Table Partitioning
+
+Partitioning splits a large table into smaller physical segments. The planner prunes irrelevant partitions automatically when the `WHERE` clause filters on the partition key — but only when the predicate matches the partition expression exactly.
+
+**Key constraints:**
+- Foreign keys are not supported on partitioned tables (neither side).
+- Every unique index (including the PRIMARY KEY) must include the partition column.
+
+### PARTITION BY RANGE (time-series and log tables)
+
+```sql
+-- COLUMNS variant (MySQL 8.0+ / MariaDB 10.2+) accepts DATETIME directly —
+-- no YEAR() or TO_DAYS() wrapping needed, and pruning is more precise.
+CREATE TABLE events (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    occurred_at DATETIME NOT NULL,
+    type        VARCHAR(64) NOT NULL,
+    payload     JSON,
+    PRIMARY KEY (id, occurred_at)   -- partition key must appear in every unique index
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+PARTITION BY RANGE COLUMNS (occurred_at) (
+    PARTITION p2024_q1 VALUES LESS THAN ('2024-04-01'),
+    PARTITION p2024_q2 VALUES LESS THAN ('2024-07-01'),
+    PARTITION p2024_q3 VALUES LESS THAN ('2024-10-01'),
+    PARTITION p2024_q4 VALUES LESS THAN ('2025-01-01'),
+    PARTITION pmax     VALUES LESS THAN (MAXVALUE)
+);
+```
+
+**Partition maintenance:**
+```sql
+-- Carve a new quarter out of pmax before it fills up
+ALTER TABLE events REORGANIZE PARTITION pmax INTO (
+    PARTITION p2025_q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION pmax     VALUES LESS THAN (MAXVALUE)
+);
+
+-- Purge old data instantly — removes the data file with no row-by-row DELETE scan
+ALTER TABLE events DROP PARTITION p2024_q1;
+```
+
+> Dropping a partition is orders of magnitude faster than `DELETE FROM events WHERE occurred_at < '2024-04-01'` — it removes the data file directly with no row locking and no undo log growth.
+
+### PARTITION BY LIST (discrete values)
+
+```sql
+CREATE TABLE orders (
+    id     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    region TINYINT NOT NULL,   -- 1=NA, 2=EU, 3=APAC
+    total  DECIMAL(15,2) NOT NULL,
+    PRIMARY KEY (id, region)
+) ENGINE=InnoDB
+PARTITION BY LIST (region) (
+    PARTITION p_na   VALUES IN (1),
+    PARTITION p_eu   VALUES IN (2),
+    PARTITION p_apac VALUES IN (3)
+);
+```
+
+### PARTITION BY HASH / KEY (even write distribution)
+
+```sql
+-- Hash on PK to spread writes evenly across 8 partitions
+CREATE TABLE audit_log (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    BIGINT UNSIGNED NOT NULL,
+    action     VARCHAR(128) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB
+PARTITION BY HASH (id) PARTITIONS 8;
+```
+
+Use `PARTITION BY KEY` (not `HASH`) for non-integer partition keys — it uses MySQL's internal hashing function and accepts any column type.
+
+**When to partition vs. when to index:**
+
+| Situation | Recommendation |
+|-----------|----------------|
+| Table < 50 GB | Index only — partition overhead slows simple point queries |
+| Table > 100 GB, queries always filter on a date/range column | `RANGE` partition |
+| Need instant bulk deletes by date (log retention, GDPR purge) | `RANGE` + `DROP PARTITION` |
+| Unavoidable write hot-spot on a single partition key value | `HASH` partition or write sharding |
+| All queries filter on a low-cardinality discrete column | `LIST` partition |
+
 ## Replication & High Availability
 
 ### Primary/Replica Read Split (Python — SQLAlchemy)
@@ -369,6 +465,81 @@ SHOW SLAVE STATUS\G        -- MySQL
 SHOW REPLICA STATUS\G      -- MySQL 8.0+ / MariaDB 10.6+ (preferred alias)
 -- Key fields: Seconds_Behind_Master, Slave_IO_Running, Slave_SQL_Running
 ```
+
+## Backup & Point-in-Time Recovery
+
+### Logical Backup with `mysqldump`
+
+```bash
+# Full backup — consistent snapshot using single-transaction (no table locks, InnoDB only)
+mysqldump \
+  --single-transaction \
+  --routines \
+  --triggers \
+  --set-gtid-purged=OFF \
+  -h 127.0.0.1 -u backup_user -p \
+  myapp > /backups/myapp_$(date +%F).sql
+
+# Restore
+mysql -h 127.0.0.1 -u root -p myapp < /backups/myapp_2024-03-01.sql
+```
+
+> `--single-transaction` starts a `REPEATABLE READ` transaction before dumping — InnoDB tables are consistent without locking. **Does not work for MyISAM tables.** If you have mixed engines, use `--lock-all-tables` instead (blocks writes).
+
+### Physical Backup with `xtrabackup` (Percona) / `mariabackup`
+
+```bash
+# Full backup — hot backup, no downtime
+xtrabackup --backup \
+  --user=backup_user \
+  --password=secret \
+  --target-dir=/backups/full
+
+# Prepare (apply transaction log — makes it consistent)
+xtrabackup --prepare --target-dir=/backups/full
+
+# Restore (stop MySQL first, then copy-back)
+systemctl stop mysqld
+xtrabackup --copy-back --target-dir=/backups/full
+chown -R mysql:mysql /var/lib/mysql
+systemctl start mysqld
+```
+
+`xtrabackup` copies InnoDB data files directly without a full table lock — safe for large databases (hundreds of GB+) where `mysqldump` would be too slow.
+
+### Binary Log — Point-in-Time Recovery (PITR)
+
+Binary logging must be enabled (`log_bin = ON`) before the incident to replay changes.
+
+```bash
+# List available binary log files
+mysqlbinlog --no-defaults --list-binary-logs -u root -p
+
+# Replay changes from a specific log position or timestamp
+# (restore last full backup first, then replay forward)
+mysqlbinlog \
+  --start-datetime="2024-03-01 02:00:00" \
+  --stop-datetime="2024-03-01 03:45:00" \
+  /var/lib/mysql/mysql-bin.000123 | mysql -u root -p
+
+# Skip a bad statement by position (e.g., an accidental DROP TABLE)
+mysqlbinlog \
+  --start-position=4 \
+  --stop-position=1234 \
+  mysql-bin.000123 | mysql -u root -p
+mysqlbinlog \
+  --start-position=5678 \        # skip the bad statement between 1234 and 5678
+  mysql-bin.000123 | mysql -u root -p
+```
+
+**Backup strategy summary:**
+
+| Method | RPO | RTO | Best For |
+|--------|-----|-----|----------|
+| `mysqldump` (daily) | 24 h | Hours | Small DBs (< 5 GB) |
+| `mysqldump` + binlog replay | Minutes | Hours | Medium DBs, simple setup |
+| `xtrabackup` (daily) + binlog | Minutes | 15–30 min | Large DBs, production |
+| Replica promotion | Seconds | < 5 min | HA — always keep a hot replica |
 
 ## Security Hardening
 
@@ -434,6 +605,10 @@ expire_logs_days = 7                  # MariaDB; use binlog_expire_logs_seconds 
 | `ENUM` for extensible status values | Schema change needed to add values | Use a `VARCHAR` or a lookup table |
 | Auto-increment `INT` PK | Overflows at ~2.1B rows | Use `BIGINT UNSIGNED` |
 | `NOW()` in `DEFAULT` expression (MySQL < 8.0) | Only `TIMESTAMP` supported defaults | Use `DATETIME DEFAULT CURRENT_TIMESTAMP` or migrate to 8.0+ |
+| `DELETE FROM` large table for data retention | Row-by-row deletion causes undo log bloat and long lock holds | Use `PARTITION BY RANGE` on the date column; purge with `ALTER TABLE ... DROP PARTITION` |
+| FK column on a partitioned table | MySQL does not support foreign keys on partitioned tables — silently ignored in some versions | Enforce referential integrity in the application or use an un-partitioned child table |
+| Mismatched collations in JOINs | Implicit conversion breaks index use; comparison may silently return wrong results | Standardise on `utf8mb4_unicode_ci` (MySQL 5.x/MariaDB) or `utf8mb4_0900_ai_ci` (MySQL 8.0+) across all joined columns |
+| `mysqldump` without `--single-transaction` on InnoDB | Acquires `FLUSH TABLES WITH READ LOCK` — blocks writes for the entire dump duration | Always use `--single-transaction` for InnoDB-only databases |
 
 ## Examples
 
@@ -449,6 +624,12 @@ Use an explicit transaction with `REPEATABLE READ` isolation. Update rows in a c
 **Back-fill a new NOT NULL column without downtime:**
 Add the column as `NULL` first, back-fill in batches using `UPDATE ... LIMIT 1000`, then `ALTER TABLE ... MODIFY COLUMN ... NOT NULL`.
 
+**Purge 90-day-old log rows without a long DELETE scan:**
+Create the log table with `PARTITION BY RANGE COLUMNS (created_at)` in monthly partitions. Run `ALTER TABLE logs DROP PARTITION p_<month>` on a schedule — completes in milliseconds regardless of row count.
+
+**Point-in-time recovery after an accidental DROP TABLE:**
+Restore the last `xtrabackup` snapshot to a staging instance. Identify the binary log position of the bad statement using `mysqlbinlog | grep -i DROP`. Replay binlogs up to that position, then replay again from just after it to catch up to the current time.
+
 ## Quick Reference
 
 | Pattern | When to Use |
@@ -462,6 +643,12 @@ Add the column as `NULL` first, back-fill in batches using `UPDATE ... LIMIT 100
 | `utf8mb4_unicode_ci` | Default charset for all new tables |
 | Binary UUID PK | High-insert-rate tables needing UUID PKs |
 | Read replica | Offload analytics / reporting queries |
+| `RANGE COLUMNS` partition | Time-series / log tables needing fast bulk purge |
+| `LIST` partition | Tables with a low-cardinality discrete split column (region, tenant) |
+| `HASH` / `KEY` partition | Spread writes evenly when no natural range exists |
+| `mysqldump --single-transaction` | Logical backup of InnoDB databases without write locks |
+| `xtrabackup` + binlog | Physical backup + PITR for large production databases |
+| `utf8mb4_0900_ai_ci` | Default collation for new MySQL 8.0+ schemas |
 
 ## Related
 
