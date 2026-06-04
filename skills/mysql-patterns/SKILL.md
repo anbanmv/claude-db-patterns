@@ -655,6 +655,3 @@ Restore the last `xtrabackup` snapshot to a staging instance. Identify the binar
 - Skill: `postgres-patterns` — PostgreSQL-specific patterns
 - Skill: `redis-patterns` — caching and session storage alongside MySQL
 - Skill: `database-migrations` — schema versioning and migration workflows
-- Skill: `backend-patterns` — API and service layer patterns
-- Skill: `django-patterns` — Django ORM and MySQL integration
-- Agent: `database-reviewer` — database review workflow (primarily PostgreSQL/Supabase; some patterns apply)

@@ -976,6 +976,50 @@ SELECT pg_reload_conf();   -- applies non-restart settings immediately
 
 ---
 
+## Examples
+
+**Find slow queries and add a covering index:**
+Run `SELECT query, mean_exec_time FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 20`. Take the top offender, run `EXPLAIN (ANALYZE, BUFFERS)`, and add a covering index that includes both the `WHERE` columns and the `SELECT` columns.
+
+**Paginate a large feed without `OFFSET`:**
+Use keyset pagination on `(created_at DESC, id DESC)` with a matching composite index. Pass the last row's values as `WHERE (created_at, id) < ($1, $2)`.
+
+**Enable full-text search on a blog post table:**
+Add `ALTER TABLE posts ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (to_tsvector('english', coalesce(title,'') || ' ' || coalesce(body,''))) STORED`. Create a GIN index on it, then query with `WHERE search_vector @@ plainto_tsquery('english', $1)`.
+
+**Partition a large events table by month:**
+Create with `PARTITION BY RANGE (created_at)`, add monthly child partitions, and drop old partitions with `DROP TABLE events_y2024m01` — DDL-only operation that completes in milliseconds regardless of row count.
+
+**Protect per-tenant rows with RLS:**
+`ALTER TABLE documents ENABLE ROW LEVEL SECURITY`. Create a policy: `CREATE POLICY tenant_isolation ON documents USING (tenant_id = (SELECT current_setting('app.tenant_id')::bigint))`. Wrap the setting in `SELECT` to evaluate once per query, not per row.
+
+**Recover a dropped table from a WAL archive:**
+Stop writes to the instance. Restore a `pg_basebackup` snapshot, configure `recovery.signal` with `recovery_target_time` set to just before the DROP, start PostgreSQL in recovery mode. Once it reaches the target LSN, promote and dump the recovered table.
+
+---
+
+## Quick Reference
+
+| Pattern | When to Use |
+|---------|-------------|
+| `EXPLAIN (ANALYZE, BUFFERS)` | Diagnose any slow query — read actual rows vs estimated |
+| Covering index | Eliminate heap fetch for hot read paths |
+| Partial index | Index only rows that actually appear in queries |
+| `CREATE INDEX CONCURRENTLY` | Add indexes on live tables without locking |
+| Keyset pagination | Deep pagination on large tables — O(log n) vs O(n) for OFFSET |
+| `jsonb` + GIN index | Semi-structured data with ad-hoc key queries |
+| `to_tsvector` + GIN | Full-text keyword search |
+| `pg_trgm` GIN | Substring / fuzzy / trigram search |
+| `PARTITION BY RANGE` | Time-series or log tables needing fast bulk purge |
+| `pg_basebackup` + WAL archive | Physical backup + point-in-time recovery |
+| Logical replication | Cross-version upgrades, read replicas, CDC pipelines |
+| pgbouncer (transaction mode) | Cap real backend connections; scale past `max_connections` |
+| RLS with `(SELECT fn())` | Per-row tenant isolation without application enforcement |
+| `pg_stat_statements` | Identify top N slowest / most-called queries in production |
+| `VACUUM ANALYZE` | Reclaim dead rows and refresh planner statistics after bulk ops |
+
+---
+
 ## Related
 
 - Skill: `mysql-patterns` — MySQL/MariaDB relational database patterns
