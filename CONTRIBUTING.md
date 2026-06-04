@@ -1,6 +1,6 @@
 # Contributing to claude-db-patterns
 
-Thank you for taking the time to improve this plugin. Contributions are welcome — whether that is fixing a mistake in an existing skill, improving an example, or proposing a new database skill.
+Thank you for taking the time to improve this plugin. Contributions are welcome, whether that is fixing a mistake in an existing skill, improving an example, or proposing a new database skill.
 
 ---
 
