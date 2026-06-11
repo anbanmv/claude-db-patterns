@@ -77,6 +77,10 @@ That's it. The plugin is active in all your Claude Code sessions from that point
 
 Works on its own or alongside other Claude Code plugins.
 
+## Related Tools
+
+**[dbcli](https://github.com/tteamtm/dbcli)** — if you want Claude to execute queries against a live database, dbcli pairs well with this plugin. This plugin teaches Claude the right patterns; dbcli gives Claude the ability to run them.
+
 ## License
 
 Apache 2.0 — free to use, modify, and share with attribution. See [LICENSE](LICENSE).
